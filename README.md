@@ -68,7 +68,8 @@ You can also drag the list with your finger. Tap a game to select it and tap it 
 
 | Vita | Phone key |
 |---|---|
-| D-Pad / Left stick | Arrows (or 2 4 6 8, see "D-pad sends") |
+| D-Pad | Arrows (or 2 4 6 8, see "D-pad sends"), each direction can be remapped |
+| Left stick | Same directions as the D-Pad, see "Left stick sends" |
 | Cross | Fire (5) |
 | Circle / R | Right soft key |
 | L / Start | Left soft key |
@@ -100,6 +101,8 @@ the keypad to the other side and Circle hides it. You can also just tap the keys
   keypad and the button HUD. Each game keeps its own layout.
 * **Button HUD**: a small bar that shows which phone key each Vita button sends, the rear touchpad
   halves included (and the screen borders in `Buttons` mode).
+* **Left stick sends**: `Auto` follows "D-pad sends". Pick `Arrows`, `2 4 6 8` or `Off` to keep the
+  stick apart from the D-Pad, for example to move with the stick and use the D-Pad for other keys.
 * **Touch screen**: `Pointer` passes touches to the game, `Buttons` turns the screen borders
   around the picture into two extra buttons (set them in Controls).
 * **Auto-detect keys**: on a game's first start J2Vita looks at its code and sets up the soft keys,

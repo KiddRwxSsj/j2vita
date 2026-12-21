@@ -100,31 +100,50 @@ static void mark(unsigned char *want, int key) {
         want[slot(key)] = 1;
 }
 
-static void game_keys(const SceCtrlData *pad, unsigned char *want, int front, int rear) {
-    int up, down, left, right, i, q;
-    const GameConfig *c = &j2v_cfg;
+/* d holds up, down, left, right */
+static void mark_dirs(unsigned char *want, const int *d, int digits) {
+    static const int arrows[4] = {JAVACALL_KEY_UP, JAVACALL_KEY_DOWN, JAVACALL_KEY_LEFT, JAVACALL_KEY_RIGHT};
+    static const int nums[4] = {JAVACALL_KEY_2, JAVACALL_KEY_8, JAVACALL_KEY_4, JAVACALL_KEY_6};
+    int up = d[0], down = d[1], left = d[2], right = d[3], i, q;
 
-    up = (pad->buttons & SCE_CTRL_UP) || pad->ly < 128 - DEADZONE;
-    down = (pad->buttons & SCE_CTRL_DOWN) || pad->ly > 128 + DEADZONE;
-    left = (pad->buttons & SCE_CTRL_LEFT) || pad->lx < 128 - DEADZONE;
-    right = (pad->buttons & SCE_CTRL_RIGHT) || pad->lx > 128 + DEADZONE;
-
-    /* turned screen: the d-pad turns with the nearest quarter so up stays up on screen */
-    q = j2v_in_game ? ((c->rotate + 45) / 90) & 3 : 0;
+    /* turned screen: directions turn with the nearest quarter so up stays up on screen */
+    q = j2v_in_game ? ((j2v_cfg.rotate + 45) / 90) & 3 : 0;
     for (i = 0; i < q; i++) {
-        int u = up, d = down, l = left, r = right;
-        up = r; down = l; left = u; right = d;
+        int u = up, dn = down, l = left, r = right;
+        up = r; down = l; left = u; right = dn;
     }
-    if (j2v_in_game && c->numpad_dpad) {
-        if (up) mark(want, JAVACALL_KEY_2);
-        if (down) mark(want, JAVACALL_KEY_8);
-        if (left) mark(want, JAVACALL_KEY_4);
-        if (right) mark(want, JAVACALL_KEY_6);
-    } else {
-        if (up) mark(want, JAVACALL_KEY_UP);
-        if (down) mark(want, JAVACALL_KEY_DOWN);
-        if (left) mark(want, JAVACALL_KEY_LEFT);
-        if (right) mark(want, JAVACALL_KEY_RIGHT);
+    if (up) mark(want, digits ? nums[0] : arrows[0]);
+    if (down) mark(want, digits ? nums[1] : arrows[1]);
+    if (left) mark(want, digits ? nums[2] : arrows[2]);
+    if (right) mark(want, digits ? nums[3] : arrows[3]);
+}
+
+static void game_keys(const SceCtrlData *pad, unsigned char *want, int front, int rear) {
+    static const uint32_t dpad_bits[4] = {SCE_CTRL_UP, SCE_CTRL_DOWN, SCE_CTRL_LEFT, SCE_CTRL_RIGHT};
+    const GameConfig *c = &j2v_cfg;
+    int dpad[4] = {0, 0, 0, 0}, stick[4], i;
+    int digits = j2v_in_game && c->numpad_dpad;
+
+    /* d-pad buttons left on an arrow are directions, anything else is a plain key */
+    for (i = 0; i < 4; i++) {
+        if (!(pad->buttons & dpad_bits[i]))
+            continue;
+        switch (c->map[BTN_UP + i]) {
+        case JAVACALL_KEY_UP: dpad[0] = 1; break;
+        case JAVACALL_KEY_DOWN: dpad[1] = 1; break;
+        case JAVACALL_KEY_LEFT: dpad[2] = 1; break;
+        case JAVACALL_KEY_RIGHT: dpad[3] = 1; break;
+        default: mark(want, c->map[BTN_UP + i]); break;
+        }
+    }
+    mark_dirs(want, dpad, digits);
+
+    if (c->stick != STICK_OFF) {
+        stick[0] = pad->ly < 128 - DEADZONE;
+        stick[1] = pad->ly > 128 + DEADZONE;
+        stick[2] = pad->lx < 128 - DEADZONE;
+        stick[3] = pad->lx > 128 + DEADZONE;
+        mark_dirs(want, stick, c->stick == STICK_AUTO ? digits : c->stick == STICK_DIGITS);
     }
 
     for (i = 0; i <= BTN_START; i++)
@@ -150,7 +169,7 @@ static int input_thread(SceSize args, void *argp) {
 
     while (running) {
         unsigned char want[128];
-        uint32_t pressed;
+        uint32_t pressed, nav;
         int i, kp_key, front = 0;
 
         sceKernelDelayThread(10000);
@@ -159,10 +178,11 @@ static int input_thread(SceSize args, void *argp) {
             continue;
 
         /* sticks count as d-pad inside the menu */
-        if (pad.ly < 128 - DEADZONE) pad.buttons |= SCE_CTRL_UP;
-        if (pad.ly > 128 + DEADZONE) pad.buttons |= SCE_CTRL_DOWN;
-        pressed = pad.buttons & ~last;
-        last = pad.buttons;
+        nav = pad.buttons;
+        if (pad.ly < 128 - DEADZONE) nav |= SCE_CTRL_UP;
+        if (pad.ly > 128 + DEADZONE) nav |= SCE_CTRL_DOWN;
+        pressed = nav & ~last;
+        last = nav;
 
         if (++idle >= 1000) {
             idle = 0;

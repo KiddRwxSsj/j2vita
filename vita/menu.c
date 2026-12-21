@@ -31,7 +31,7 @@ enum { PAGE_MAIN, PAGE_CONTROLS, PAGE_PICK };
 enum {
     IT_RESUME, IT_G_DISPLAY, IT_G_CONTROLS, IT_G_KEYPAD, IT_THEME, IT_EXIT_GAME, IT_QUIT,
     IT_SIZE, IT_SCALE, IT_FILTER, IT_ROTATE, IT_ADJUST, IT_FPS,
-    IT_CONTROLS, IT_KEYSET, IT_DPAD, IT_TOUCH, IT_HUD, IT_AUTOKEYS,
+    IT_CONTROLS, IT_KEYSET, IT_DPAD, IT_STICK, IT_TOUCH, IT_HUD, IT_AUTOKEYS,
     IT_KEYPAD, IT_KP_SIZE, IT_KP_ALPHA, IT_COUNT
 };
 enum { GLYPH_NONE, GLYPH_CROSS, GLYPH_CIRCLE, GLYPH_SQUARE, GLYPH_TRIANGLE };
@@ -39,7 +39,7 @@ enum { GLYPH_NONE, GLYPH_CROSS, GLYPH_CIRCLE, GLYPH_SQUARE, GLYPH_TRIANGLE };
 static const char *labels[IT_COUNT] = {
     "Resume", "Display", "Controls", "On-screen keypad", "Theme", "Exit game", "Quit J2Vita",
     "Resolution", "Screen", "Filter", "Rotate", "Adjust screen", "Performance",
-    "Button mapping", "Phone keys", "D-pad sends", "Touch screen", "Button HUD", "Auto-detect keys",
+    "Button mapping", "Phone keys", "D-pad sends", "Left stick sends", "Touch screen", "Button HUD", "Auto-detect keys",
     "Show keypad", "Keypad size", "Keypad opacity",
 };
 
@@ -47,6 +47,7 @@ static const char *btn_names[BTN_COUNT] = {
     "Cross", "Circle", "Square", "Triangle", "L", "R", "Start",
     "Right stick up", "Right stick down", "Right stick left", "Right stick right",
     "Rear touch left", "Rear touch right", "Left border touch", "Right border touch",
+    "D-pad up", "D-pad down", "D-pad left", "D-pad right",
 };
 
 /* rows after the buttons on the Controls page */
@@ -93,7 +94,7 @@ static int visible(int it) {
     if (j2v_in_game)
         return it != IT_THEME && it != IT_AUTOKEYS;
     return it == IT_THEME || it == IT_G_DISPLAY || it == IT_G_CONTROLS || it == IT_SCALE || it == IT_FILTER ||
-           it == IT_KEYSET || it == IT_DPAD || it == IT_CONTROLS || it == IT_FPS || it == IT_TOUCH ||
+           it == IT_KEYSET || it == IT_DPAD || it == IT_STICK || it == IT_CONTROLS || it == IT_FPS || it == IT_TOUCH ||
            it == IT_HUD || it == IT_AUTOKEYS;
 }
 
@@ -195,6 +196,7 @@ static void change(int d) {
     }
     case IT_KEYSET: c->keyset = (c->keyset + d + KEYSET_COUNT) % KEYSET_COUNT; break;
     case IT_DPAD: c->numpad_dpad = !c->numpad_dpad; break;
+    case IT_STICK: c->stick = (c->stick + d + STICK_COUNT) % STICK_COUNT; break;
     case IT_FPS: c->show_fps = (c->show_fps + d + OSD_COUNT) % OSD_COUNT; break;
     case IT_THEME:
         j2v_global.theme = (j2v_global.theme + d + THEME_COUNT) % THEME_COUNT;
@@ -455,6 +457,7 @@ static int panel(int x, int y, int w, int h, const char *title, uint32_t title_r
 
 static const char *main_value(int it, char *buf, int len) {
     static const char *scales[] = {"Fit", "Integer", "Stretch"};
+    static const char *sticks[] = {"Auto", "Arrows", "2 4 6 8", "Off"};
     static const char *keysets[] = {"Nokia", "Sony Ericsson", "Motorola", "Generic"};
     const GameConfig *c = target();
     switch (it) {
@@ -471,6 +474,7 @@ static const char *main_value(int it, char *buf, int len) {
         return buf;
     case IT_KEYSET: return keysets[c->keyset];
     case IT_DPAD: return c->numpad_dpad ? "2 4 6 8" : "Arrows";
+    case IT_STICK: return sticks[c->stick];
     case IT_FPS: return c->show_fps == OSD_FULL ? "Full" : c->show_fps == OSD_FPS ? "FPS" : "Off";
     case IT_THEME: return j2v_theme_names[j2v_global.theme];
     case IT_KEYPAD: return c->kp_stay ? "Always" : keypad_has_buttons() ? "On" : "Off";

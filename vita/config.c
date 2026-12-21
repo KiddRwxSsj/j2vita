@@ -47,6 +47,7 @@ static const char *btn_ids[BTN_COUNT] = {
     "cross", "circle", "square", "triangle", "l", "r", "start",
     "rs_up", "rs_down", "rs_left", "rs_right",
     "rear_l", "rear_r", "front_l", "front_r",
+    "up", "down", "left", "right",
 };
 
 /* the first CFG_INTS ints of GameConfig, in order */
@@ -59,7 +60,7 @@ static const struct { const char *name; int lo, hi; } fields[CFG_INTS] = {
     {"hud_x", -1, 960}, {"hud_y", -1, 544}, {"hud_scale", 50, 400},
     {"kp_x", -1, 960}, {"kp_y", -1, 544}, {"kp_scale", 50, 400}, {"autokeys", 0, 1},
     {"kp_alpha", 20, 100}, {"kp_stay", 0, 1}, {"game_w", 0, GAME_MAX_W}, {"game_h", 0, GAME_MAX_H},
-    {"autosize", 0, 1},
+    {"autosize", 0, 1}, {"stick", 0, STICK_COUNT - 1},
 };
 
 const char *cfg_key_name(int javakey) {
@@ -104,6 +105,10 @@ void cfg_defaults(GameConfig *c) {
     c->map[BTN_RS_RIGHT] = JAVACALL_KEY_6;
     c->map[BTN_REAR_L] = JAVACALL_KEY_1;
     c->map[BTN_REAR_R] = JAVACALL_KEY_3;
+    c->map[BTN_UP] = JAVACALL_KEY_UP;
+    c->map[BTN_DOWN] = JAVACALL_KEY_DOWN;
+    c->map[BTN_LEFT] = JAVACALL_KEY_LEFT;
+    c->map[BTN_RIGHT] = JAVACALL_KEY_RIGHT;
 }
 
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }

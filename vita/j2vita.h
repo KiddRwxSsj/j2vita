@@ -19,6 +19,7 @@ enum {
     BTN_L, BTN_R, BTN_START,
     BTN_RS_UP, BTN_RS_DOWN, BTN_RS_LEFT, BTN_RS_RIGHT,
     BTN_REAR_L, BTN_REAR_R, BTN_FRONT_L, BTN_FRONT_R,
+    BTN_UP, BTN_DOWN, BTN_LEFT, BTN_RIGHT,
     BTN_COUNT
 };
 
@@ -26,6 +27,7 @@ enum { SCALE_FIT, SCALE_INTEGER, SCALE_STRETCH, SCALE_COUNT };
 enum { KEYSET_NOKIA, KEYSET_SE, KEYSET_MOTOROLA, KEYSET_GENERIC, KEYSET_COUNT };
 enum { OSD_OFF, OSD_FPS, OSD_FULL, OSD_COUNT };
 enum { THEME_WHITE, THEME_BLACK, THEME_BLUE, THEME_GREEN, THEME_COUNT };
+enum { STICK_AUTO, STICK_ARROWS, STICK_DIGITS, STICK_OFF, STICK_COUNT };
 enum { TOUCH_POINTER, TOUCH_BUTTONS, TOUCH_COUNT };
 
 /* theme colour slots, keep in sync with J2Style.java */
@@ -57,9 +59,10 @@ typedef struct {
     int kp_stay;     /* keypad stays on screen for touch while the buttons play the game */
     int game_w, game_h; /* size seen in the game's drawing when no preset matches */
     int autosize;    /* follow the size the game draws at */
+    int stick;       /* STICK_*: left stick, auto follows numpad_dpad */
     int map[BTN_COUNT];
 } GameConfig;
-#define CFG_INTS 25
+#define CFG_INTS 26
 
 typedef struct { int w, h; } GameSize;
 /* the last entry is the current game's own size (game_w x game_h), 0x0 when unused */
