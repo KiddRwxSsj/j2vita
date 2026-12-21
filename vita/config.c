@@ -61,6 +61,7 @@ static const struct { const char *name; int lo, hi; } fields[CFG_INTS] = {
     {"kp_x", -1, 960}, {"kp_y", -1, 544}, {"kp_scale", 50, 400}, {"autokeys", 0, 1},
     {"kp_alpha", 20, 100}, {"kp_stay", 0, 1}, {"game_w", 0, GAME_MAX_W}, {"game_h", 0, GAME_MAX_H},
     {"autosize", 0, 1}, {"stick", 0, STICK_COUNT - 1},
+    {"midi", 0, MIDI_COUNT - 1},
 };
 
 const char *cfg_key_name(int javakey) {

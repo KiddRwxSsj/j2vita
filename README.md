@@ -113,6 +113,9 @@ the keypad to the other side and Circle hides it. You can also just tap the keys
 * **Resolution** is `Auto` by default: J2Vita starts with a guess from the game's name, manifest
   and pictures, then switches to the size the game actually draws at (480x800 included). Portrait
   games taller than the Vita screen are turned on their side. You can still pick a fixed size.
+* **MIDI sound**: put a General MIDI sound bank in `ux0:data/j2vita/soundfont.sf2` and games play
+  their music with it. `Built-in` goes back to the instruments J2Vita comes with. Each game can
+  have its own setting. Only the instruments a song uses are loaded, so big banks are fine.
 * **Menus**: the in-game menu is split into Display, Controls and On-screen keypad.
 * **Text entry**: open the on-screen keypad and pick **Text** to type with the Vita keyboard.
 
@@ -144,6 +147,7 @@ implementation and debugging process remaining under human supervision.
 * **vitaGL** by Rinnegatamante.
 * **SDL2** and **SDL2_mixer** by the SDL team, with its TiMidity code for MIDI.
 * **FreePats** by the Free Software Foundation, the instrument set used for MIDI music.
+* **TinySoundFont** by Bernhard Schelling, plays MIDI music with your own sound bank.
 * **FreeType**, **libpng** and **zlib**.
 * **FFmpeg** for the AMR audio decoders.
 * **J2ME-Loader**, whose source was a handy reference for the MascotCapsule file formats.

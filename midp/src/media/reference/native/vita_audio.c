@@ -1,7 +1,8 @@
 /*
  * J2Vita audio backend for VitaMidiPlayer / VitaSfxPlayer on top of SDL2_mixer.
- * MIDI goes through SDL_mixer's built-in Timidity (one music stream at a time,
- * like most handsets), WAV and AMR go to mixer channels. AMR is decoded by
+ * MIDI goes through vita/sf2.c when the player has a sound bank, else through
+ * SDL_mixer's built-in Timidity (one music stream at a time, like most
+ * handsets). WAV and AMR go to mixer channels. AMR is decoded by
  * vita/amr.c; if that fails it stays silent but still runs for its real length.
  * Media times are in microseconds, as MIDP expects.
  */
@@ -25,6 +26,8 @@
 typedef struct {
     int kind;
     unsigned char *data;
+    int len;
+    void *sf2;
     Mix_Music *music;
     Mix_Chunk *chunk;
     int channel;
@@ -80,9 +83,22 @@ static int audio_init(void) {
 /* vita/amr.c */
 short *amr_to_pcm(const unsigned char *d, int len, int out_rate, int *out_frames);
 
+/* vita/sf2.c */
+int sf2_wanted(void);
+void *sf2_open(const unsigned char *data, int len);
+void sf2_close(void *song);
+void sf2_play(void *song, int loops);
+void sf2_stop(void *song);
+void sf2_rewind(void *song);
+int sf2_playing(void *song);
+void sf2_volume(void *song, int percent);
+double sf2_seconds(void *song);
+
 static Sound *from_handle(jint h) { return (Sound *)(intptr_t)h; }
 
 static int music_active(Sound *s) {
+    if (s->sf2)
+        return sf2_playing(s->sf2);
     return s == current_music && Mix_PlayingMusic();
 }
 
@@ -99,7 +115,9 @@ static int sound_playing(Sound *s) {
 
 static void apply_volume(Sound *s) {
     int v = s->level * MIX_MAX_VOLUME / 100;
-    if (s->kind == KIND_MIDI) {
+    if (s->sf2) {
+        sf2_volume(s->sf2, s->level);
+    } else if (s->kind == KIND_MIDI) {
         if (s == current_music)
             Mix_VolumeMusic(v);
     } else if (s->chunk) {
@@ -114,6 +132,8 @@ static void sound_stop(Sound *s) {
         s->played_ms += SDL_GetTicks() - s->started;
     if (s->kind == KIND_AMR) {
         s->amr_on = 0;
+    } else if (s->sf2) {
+        sf2_stop(s->sf2);
     } else if (s->kind == KIND_MIDI) {
         if (s == current_music) {
             Mix_HaltMusic();
@@ -124,6 +144,19 @@ static void sound_stop(Sound *s) {
             Mix_HaltChannel(s->channel);
         s->channel = -1;
     }
+}
+
+/* the menu can change the synth at any time, it counts from the next load or start */
+static int midi_load(Sound *s) {
+    int sf2 = sf2_wanted();
+    if (sf2 ? s->sf2 != NULL : s->music != NULL)
+        return 1;
+    sound_stop(s);
+    if (s->sf2) sf2_close(s->sf2);
+    if (s->music) Mix_FreeMusic(s->music);
+    s->sf2 = sf2 ? sf2_open(s->data, s->len) : NULL;
+    s->music = s->sf2 ? NULL : Mix_LoadMUSType_RW(SDL_RWFromConstMem(s->data, s->len), MUS_MID, 1);
+    return s->sf2 || s->music;
 }
 
 /* J2ME loop count: -1 forever, n = play n times. SDL_mixer wants extra repeats. */
@@ -143,8 +176,14 @@ static int sound_start(Sound *s, jint loops) {
         return 1;
     }
     if (s->kind == KIND_MIDI) {
-        if (!s->music)
+        if (!midi_load(s))
             return 0;
+    }
+    if (s->sf2) {
+        apply_volume(s);
+        sf2_play(s->sf2, sdl_loops(loops));
+    } else if (s->kind == KIND_MIDI) {
+        Mix_HookMusic(NULL, NULL);
         current_music = s;
         apply_volume(s);
         if (Mix_PlayMusic(s->music, sdl_loops(loops)) != 0) {
@@ -175,6 +214,7 @@ static void sound_free(Sound *s) {
     if (!s)
         return;
     sound_stop(s);
+    if (s->sf2) sf2_close(s->sf2);
     if (s->music) Mix_FreeMusic(s->music);
     if (s->chunk) Mix_FreeChunk(s->chunk);
     free(s->data);
@@ -217,17 +257,16 @@ static jint sound_create(int kind) {
             free(pcm);
         }
     } else {
-        SDL_RWops *rw;
         s->data = (unsigned char *)malloc((size_t)len);
         if (!s->data)
             goto out;
         memcpy(s->data, JavaByteArray(data), (size_t)len);
-        rw = SDL_RWFromConstMem(s->data, (int)len);
+        s->len = (int)len;
         if (kind == KIND_MIDI)
-            s->music = Mix_LoadMUSType_RW(rw, MUS_MID, 1);
+            midi_load(s);
         else
-            s->chunk = Mix_LoadWAV_RW(rw, 1);
-        if (!s->music && !s->chunk) {
+            s->chunk = Mix_LoadWAV_RW(SDL_RWFromConstMem(s->data, s->len), 1);
+        if (!s->sf2 && !s->music && !s->chunk) {
             javacall_printf("[audio] decode failed: %s\n", Mix_GetError());
             goto out;
         }
@@ -262,7 +301,9 @@ static jlong set_time(void) {
         return -1;
     if (t <= 0) {
         int was = sound_playing(s);
-        if (s->kind == KIND_MIDI && was)
+        if (s->sf2 && was)
+            sf2_rewind(s->sf2);
+        else if (s->kind == KIND_MIDI && was)
             Mix_RewindMusic();
         else if (was)
             sound_stop(s);
@@ -315,7 +356,7 @@ Java_javax_microedition_media_VitaMidiPlayer_nGetMediaTime(void) {
 KNIEXPORT KNI_RETURNTYPE_LONG
 Java_javax_microedition_media_VitaMidiPlayer_nGetDuration(void) {
     Sound *s = from_handle(KNI_GetParameterAsInt(1));
-    double d = (s && s->music) ? Mix_MusicDuration(s->music) : -1.0;
+    double d = !s ? -1.0 : s->sf2 ? sf2_seconds(s->sf2) : s->music ? Mix_MusicDuration(s->music) : -1.0;
     KNI_ReturnLong(d > 0 ? (jlong)(d * 1000000.0) : (jlong)-1);
 }
 

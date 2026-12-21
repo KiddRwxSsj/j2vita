@@ -45,7 +45,7 @@ LIBS := -Wl,--start-group \
 	$(FFAMR)/lib/libavcodec.a $(FFAMR)/lib/libavutil.a \
 	-lpthread -lstdc++ -lm -lc
 
-OBJS := main.o config.o video.o input.o menu.o theme.o compat.o ime.o amr.o autokeys.o adjust.o
+OBJS := main.o config.o video.o input.o menu.o theme.o compat.o ime.o amr.o sf2.o autokeys.o adjust.o
 
 all: j2vita.vpk
 

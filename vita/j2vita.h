@@ -28,6 +28,7 @@ enum { KEYSET_NOKIA, KEYSET_SE, KEYSET_MOTOROLA, KEYSET_GENERIC, KEYSET_COUNT };
 enum { OSD_OFF, OSD_FPS, OSD_FULL, OSD_COUNT };
 enum { THEME_WHITE, THEME_BLACK, THEME_BLUE, THEME_GREEN, THEME_COUNT };
 enum { STICK_AUTO, STICK_ARROWS, STICK_DIGITS, STICK_OFF, STICK_COUNT };
+enum { MIDI_SOUNDFONT, MIDI_BUILTIN, MIDI_COUNT };
 enum { TOUCH_POINTER, TOUCH_BUTTONS, TOUCH_COUNT };
 
 /* theme colour slots, keep in sync with J2Style.java */
@@ -60,9 +61,10 @@ typedef struct {
     int game_w, game_h; /* size seen in the game's drawing when no preset matches */
     int autosize;    /* follow the size the game draws at */
     int stick;       /* STICK_*: left stick, auto follows numpad_dpad */
+    int midi;        /* MIDI_*: soundfont.sf2 is used when there is one */
     int map[BTN_COUNT];
 } GameConfig;
-#define CFG_INTS 26
+#define CFG_INTS 27
 
 typedef struct { int w, h; } GameSize;
 /* the last entry is the current game's own size (game_w x game_h), 0x0 when unused */
@@ -144,6 +146,10 @@ void keypad_release_touch(void);
 #define KP_W 200
 #define KP_H 224
 void keypad_draw(uint32_t *fb);
+
+/* sf2.c: MIDI with the player's own sound bank */
+#define J2V_SF2 J2V_DATA "/soundfont.sf2"
+int sf2_exists(void);
 
 /* ime.c: Vita system keyboard, typed text goes to the game as key presses */
 void ime_open(void);
