@@ -77,7 +77,7 @@ j2vita.vpk: eboot.bin param.sfo j2vita.ini
 	for d in lib appdb; do \
 		for f in $$(cd $(RUNTIME) && find $$d -type f); do args="$$args -a $(RUNTIME)/$$f=runtime/$$f"; done; \
 	done; \
-	for f in $$(cd $(FREEPATS) && find . -type f); do args="$$args -a $(FREEPATS)/$$f=timidity/$$f"; done; \
+	for f in $$(cd $(FREEPATS) && find * -type f); do args="$$args -a $(FREEPATS)/$$f=timidity/$$f"; done; \
 	for f in $$(find sce_sys -type f); do args="$$args -a $$f=$$f"; done; \
 	$(VITASDK)/bin/vita-pack-vpk -s param.sfo -b eboot.bin -a j2vita.ini=runtime/j2vita.ini $$args $@
 
