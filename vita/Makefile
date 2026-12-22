@@ -1,7 +1,7 @@
 TITLE_ID := JTVA00001
 TITLE := J2Vita
-VERSION ?= 0.9.2
-APP_VER ?= 00.92
+VERSION ?= 0.9.3
+APP_VER ?= 00.93
 # Timidity patch set, see ../scripts/fetch-freepats.sh
 FREEPATS ?= ../build/freepats
 # splash-free vitaGL, see ../scripts/build-vitagl.sh
